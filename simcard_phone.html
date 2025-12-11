@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Company Phone Handover Form</title>
+    <link rel="stylesheet" href="CSS/page.css">
+
+    <!-- Screenshot Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+</head>
+<body>
+
+    <!-- FULL FORM START -->
+    <div class="form-container" id="formPage">
+
+        <div class="title">COMPANY PHONE HANDOVER FORM</div>
+        <div class="subtitle">Phone Handover Agreement</div>
+
+        <form id="phoneForm">
+
+            <div class="section-title">Employee Details</div>
+
+            <div class="form-row">
+                <label>Employee Name</label>
+                <input type="text" id="name" />
+            </div>
+
+            <div class="form-row">
+                <label>Nationality</label>
+                <input type="text" id="nationality" />
+            </div>
+
+            <div class="form-row">
+                <label>Civil ID Number</label>
+                <input type="text" id="civilid" />
+            </div>
+
+            <div class="form-row">
+                <label>Date of Handover</label>
+                <input type="date" id="date" />
+            </div>
+
+            <div class="section-title">Device Details</div>
+
+            <div class="form-row">
+                <label>Phone Model</label>
+                <input type="text" id="phone-model" />
+            </div>
+
+            <div class="form-row">
+                <label>IMEI Number</label>
+                <input type="text" id="imei" />
+            </div>
+
+            <div class="form-row">
+                <label>Device Value</label>
+                <input type="number" id="device-value" />
+            </div>
+
+            <div class="section-title">SIM Details</div>
+
+            <div class="form-row">
+                <label>SIM Number</label>
+                <input type="text" id="sim-number" />
+            </div>
+
+            <div class="form-row">
+                <label>Mobile Number</label>
+                <input type="text" id="mobile-number" />
+            </div>
+
+            <div class="form-row">
+                <label>Service Provider</label>
+                <input type="text" id="service-provider" />
+            </div>
+
+            <div class="section-title">Accessories Included</div>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Item</th>
+                        <th>Yes</th>
+                        <th>No</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Original Charger</td>
+                        <td><input type="radio" name="charger" value="yes"></td>
+                        <td><input type="radio" name="charger" value="no"></td>
+                    </tr>
+                    <tr>
+                        <td>USB Data Cable</td>
+                        <td><input type="radio" name="usb" value="yes"></td>
+                        <td><input type="radio" name="usb" value="no"></td>
+                    </tr>
+                    <tr>
+                        <td>Car Charger</td>
+                        <td><input type="radio" name="carcharger" value="yes"></td>
+                        <td><input type="radio" name="carcharger" value="no"></td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="acknowledgment">
+                <strong>Employee Acknowledgment</strong>
+                I acknowledge I have received the device in good working condition...
+            </div>
+
+            <div class="signature-section">
+                <div>
+                    <div class="signature-line"></div>
+                    Employee Signature
+                </div>
+                <div>
+                    <div class="signature-line"></div>
+                    HR/IT Signature
+                </div>
+            </div>
+
+                <div class="full-width">
+        <input type="submit" value="Submit Purchase Details" />
+      </div>
+
+        </form>
+    </div>
+    <!-- FULL FORM END -->
+
+    <!-- SAVE BUTTON -->
+    <!-- <button id="saveBtn">Save as Image</button> -->
+<script>
+document.getElementById('phoneForm').addEventListener('submit', async function (e) {
+    e.preventDefault();
+
+    const name = document.getElementById('name').value.trim();
+    const nationality = document.getElementById('nationality').value.trim();
+    const civilid = document.getElementById('civilid').value.trim();
+    const date = document.getElementById('date').value;
+
+    const phonemodel = document.getElementById('phone-model').value.trim();
+    const imei = document.getElementById('imei').value.trim();
+    const devicevalue = document.getElementById('device-value').value.trim();
+
+    const simnumber = document.getElementById('sim-number').value.trim();
+    const mobilenumber = document.getElementById('mobile-number').value.trim();
+    const serviceprovider = document.getElementById('service-provider').value.trim();
+
+    const charger = document.querySelector('input[name="charger"]:checked')?.value || null;
+    const usb = document.querySelector('input[name="usb"]:checked')?.value || null;
+    const carcharger = document.querySelector('input[name="carcharger"]:checked')?.value || null;
+
+    if (!name || !nationality || !civilid || !date || !phonemodel || !imei) {
+        alert("Please fill all required fields.");
+        return;
+    }
+
+    const payload = {
+        name: name,
+        nationality: nationality,
+        civilid: civilid,
+        date: date,
+        phonemodel: phonemodel,
+        imei: imei,
+        devicevalue: devicevalue || null,
+        simnumber: simnumber,
+        mobilenumber: mobilenumber,
+        serviceprovider: serviceprovider,
+        accessories: {
+            charger: charger,
+            usb: usb,
+            carcharger: carcharger
+        }
+    };
+
+    try {
+        console.log("Sending payload:", payload);
+        
+        const res = await fetch('http://192.168.2.9/api/Internal/Phone/Handover', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+
+        if (!res.ok) {
+            const err = await res.text();
+            console.error("Server error:", err);
+            alert("Failed to submit form.");
+            return;
+        }
+
+        alert("Handover Form Submitted Successfully!");
+        document.getElementById('phoneForm').reset();
+
+    } catch (error) {
+        console.error(error);
+        alert("Something went wrong while sending data.");
+    }
+});
+</script>
+
+
+</body>
+</html>

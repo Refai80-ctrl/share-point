@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kpost Register</title>
+    <link
+      href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css"
+      rel="stylesheet" />
+    <link rel="stylesheet" href="CSS/Reg.css" />
+    <style>
+      /* Optional: just to make message look nicer */
+      #message {
+        text-align: center;
+        margin-top: 10px;
+        font-weight: bold; font-weight: bold;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Background video -->
+    <video autoplay muted id="bg-video">
+      <source src="Photo/Scene-1.mp4" type="video/mp4" />
+      Your browser does not support HTML5 video.
+    </video>
+    
+    <div class="container">
+      <form onsubmit="handleRegistration(event)">
+        <h1>Register</h1>
+
+        <div class="box">
+          <input type="text" id="UserName" placeholder="Name" required />
+          <i class="bx bxs-user"></i>
+        </div>
+
+        <div class="box">
+          <input type="text" id="CivilID" placeholder="Civil ID" required maxlength="12" minlength="12" />
+          <i class="bx bxs-id-card"></i>
+        </div>
+
+        <div class="box">
+          <input type="text" id="PhoneNumber" placeholder="Phone Number" required maxlength="8" minlength="8"/>
+          <i class="bx bxs-phone"></i>
+        </div>
+
+        <div class="box">
+          <input
+            type="password"
+            id="Password"
+            placeholder="Enter Your Password"
+            required />
+          <i class="bx bxs-lock-alt"></i>
+        </div>
+
+        <div class="box">
+          <input type="text" id="EmployeeID" placeholder="Enter Your Employee ID" required />
+          <i class="bx bxs-id-card"></i>
+        </div>
+
+        <!-- Fixed malformed input -->
+        <div class="box">
+          <input type="date" id="HiringDate" placeholder="Enter Your Joining Date (MM-DD-YYYY)">
+        </div>
+
+        <div class="Contai">
+          <select name="osId" id="Dep" required>
+            <option value="" disabled selected>Select Your Department</option>
+          </select>
+        </div>
+
+        <div class="Conatai">
+          <select name="osId" id="TiTle" required>
+            <option value="" disabled selected>Select Your Job Role</option>
+          </select>
+        </div>
+        
+        <!-- Fixed malformed input -->
+        <div class="box">
+          <input type="date" id="Date_of_Birth" placeholder="Enter Your Date Of Birth">
+        </div>
+
+        <div class="box">
+          <input type="text" id="Nation" placeholder="Enter Your Nationality"/>
+        </div>
+
+        <div class="box">
+          <input type="text" id="ReGender" placeholder="Enter Your Gender"/>
+        </div>
+
+        <div class="Conatai">
+          <select name="osId" id="Marriage" required>
+            <option value="" disabled selected>Marriage status</option>
+            <option value="Yes">Yes</option>
+            <option value="No">No</option>
+          </select>
+        </div>
+
+        <div class="box">
+          <input type="text" id="Email_regis" placeholder="Email Id"/>
+        </div>
+
+        <button type="submit" class="btn">Register</button>
+
+        <p id="message"></p>
+      </form>
+    </div>
+
+    <script>
+      document.addEventListener("DOMContentLoaded", () => {
+
+        async function handleRegistration(event) {
+          event.preventDefault(); // Prevent default form submission
+
+          // Get values from inputs
+          const name = document.getElementById("UserName").value;
+          const civilId = document.getElementById("CivilID").value;
+          const phoneNumber = document.getElementById("PhoneNumber").value;
+          const password = document.getElementById("Password").value;
+          const employeeId = document.getElementById("EmployeeID").value;
+          const hiringdate = document.getElementById("HiringDate").value;
+          const departmentId = document.getElementById("Dep").value;
+          const titleId = document.getElementById("TiTle").value;
+          const dateOfBirth = document.getElementById("Date_of_Birth").value;
+          const nationality = document.getElementById("Nation").value;
+          const gender = document.getElementById("ReGender").value;
+          const maritialStatus = document.getElementById("Marriage").value;
+          const emailId = document.getElementById("Email_regis").value;
+
+          // Create object for API
+          const data = {
+            name,
+            civilId,
+            phoneNumber,
+            password,
+            employeeId,
+            hiringdate: hiringdate ? new Date(hiringdate).toISOString() : null,
+            departmentId,
+            titleId,
+            dateOfBirth: dateOfBirth ? new Date(dateOfBirth).toISOString() : null,
+            nationality,
+            gender,
+            maritialStatus,
+            emailId,
+          };
+
+          try {
+            const response = await fetch("http://192.168.2.9/api/Internal/Account/register", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(data)
+            });
+
+            const result = await response.json();
+
+            if (response.ok && result.succeed) {
+              document.getElementById("message").style.color = "green";
+              document.getElementById("message").innerText = result.message || "Registration successful!";
+              console.log(result);
+              setTimeout(() => { 
+                window.location.href = 'index.html';
+              }, 1500);
+            } else {
+              document.getElementById("message").style.color = "red";
+              document.getElementById("message").innerText = result.message || "Registration failed!";
+              console.error(result);
+            }
+          } catch (error) {
+            document.getElementById("message").style.color = "red";
+            document.getElementById("message").innerText = "Error connecting to server!";
+            console.error("Error:", error);
+          }
+        }
+
+        // Attach handleRegistration to the form explicitly
+        document.querySelector("form").onsubmit = handleRegistration;
+
+        // Populate Departments
+        fetch('http://192.168.2.9/api/Internal/Machine/GetDepartment')
+          .then(response => response.json())
+          .then(data => {
+            const departments = data.data;
+            const select = document.getElementById('Dep');
+            departments.forEach(dep => {
+              if (dep.departmentname) {
+                const option = document.createElement('option');
+                option.value = dep.id; // ✅ send ID
+                option.textContent = dep.departmentname;
+                select.appendChild(option);
+              }
+            });
+          })
+          .catch(error => console.error('Error fetching departments:', error));
+
+        // Populate Roles
+        fetch('http://192.168.2.9/api/Internal/Machine/GetRoles')
+          .then(response => response.json())
+          .then(data => {
+            const roles = data.data;
+            const select = document.getElementById('TiTle');
+            roles.forEach(role => {
+              if (role.name) {
+                const option = document.createElement('option');
+                option.value = role.id; // ✅ send ID
+                option.textContent = role.name;
+                select.appendChild(option);
+              }
+            });
+          })
+          .catch(error => console.error('Error fetching roles:', error));
+
+      }); // DOMContentLoaded end
+    </script>
+
+  </body>
+</html>

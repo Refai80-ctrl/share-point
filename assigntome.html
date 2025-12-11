@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ticket Manager</title>
+<link rel="stylesheet" href="CSS/tickeck_assign.css">
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+<h1>Ticket Management</h1>
+<p>View and manage your department tickets only</p>
+<div id="userInfo" style="margin-top: 10px; font-size: 14px; color: #666;"></div>
+</div>
+
+<!-- Dashboard Section -->
+<div class="dashboard">
+<h2>Dashboard</h2>
+<div class="stats-grid" id="stats-grid"></div>
+</div>
+
+<!-- Search -->
+<div class="search-container">
+<div class="search-box">
+<input type="text" id="searchInput" placeholder="Search by ID, title, user, or department...">
+</div>
+</div>
+
+<!-- Table -->
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Title</th>
+<th>Description</th>
+<th>User</th>
+<th>Department</th>
+<th>Priority</th>
+<th>Status</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody id="ticketTable">
+<tr><td colspan="8" class="loading">Loading tickets...</td></tr>
+</tbody>
+</table>
+</div>
+
+<!-- Modal -->
+<div class="modal" id="ticketModal">
+<div class="modal-content">
+<h2>📝 Update Ticket</h2>
+<form id="ticketForm">
+<div class="details-box">
+<p><b>ID:</b> <span id="v_ticketId"></span></p>
+<p><b>Title:</b> <span id="v_ticketTitle"></span></p>
+<p><b>Description:</b> <span id="v_ticketDescription"></span></p>
+<p><b>User:</b> <span id="v_ticketUser"></span></p>
+<p><b>Department:</b> <span id="v_ticketDepartment"></span></p>
+<p><b>Priority:</b> <span id="v_ticketPriority"></span></p>
+</div>
+
+<div class="form-group">
+<label>Comments</label>
+<input type="text" id="ticketComments">
+</div>
+
+<div class="form-group">
+<label>Fix Reason</label>
+<input type="text" id="ticketFixReason" required>
+</div>
+
+<div class="btn-group">
+<button type="button" class="btn-update" id="updateBtn">Update Ticket</button>
+<button type="button" class="btn-tick" id="closeTicketBtn">Resolved Ticket</button>
+<button type="button" class="btn-close" id="closeBtn">Cancel</button>
+</div>
+</form>
+</div>
+</div>
+
+<script>
+let allTickets = [];
+let statusMap = {};
+let priorityMap = {};
+let departmentMap = {};
+let currentTicket = null;
+let currentFilter = 'all';
+let acceptedTickets = JSON.parse(localStorage.getItem('acceptedTickets') || '[]');
+
+const statsGrid = document.getElementById('stats-grid');
+const userInfo = document.getElementById('userInfo');
+
+function getUser() {
+  return {
+    name: localStorage.getItem("userName") || sessionStorage.getItem("userName") || "",
+    id: localStorage.getItem("userId") || sessionStorage.getItem("userId") || "",
+    departmentId: localStorage.getItem("departmentId") || sessionStorage.getItem("departmentId") || ""
+  };
+}
+
+function showUserInfo() {
+  const user = getUser();
+  if (user.id) {
+    userInfo.innerHTML = `👋 Welcome, <strong>${user.name}</strong> | Department: ${departmentMap[user.departmentId] || 'N/A'}`;
+  } else {
+    userInfo.innerHTML = '👤 Not logged in';
+  }
+}
+
+async function loadMappings() {
+  try {
+    const [statusRes, priorityRes, deptRes] = await Promise.all([
+      fetch("http://192.168.2.9/api/Internal/Tickets/GetTicketStatus"),
+      fetch("http://192.168.2.9/api/Internal/Tickets/GetTicketPriority"),
+      fetch("http://192.168.2.9/api/Internal/Machine/GetDepartment")
+    ]);
+    const statusData = await statusRes.json();
+    const priorityData = await priorityRes.json();
+    const deptData = await deptRes.json();
+
+    (statusData.data || []).forEach(item => {
+      let displayName = item.statusname;
+      if (item.id == 1) displayName = 'In Progress';
+      if (item.id == 2) displayName = 'Assigned';
+      if (item.id == 3) displayName = 'Resolved';
+      if (item.id == 4) displayName = 'Closed';
+      statusMap[item.id] = displayName;
+    });
+    (priorityData.data || []).forEach(item => { priorityMap[item.id] = item.priorityname; });
+    (deptData.data || []).forEach(item => { departmentMap[item.id] = item.departmentname; });
+  } catch(e){ console.error(e); }
+}
+
+async function loadTickets() {
+  try {
+    const res = await fetch("http://192.168.2.9/api/Internal/Tickets/GetTickets");
+    const data = await res.json();
+    allTickets = data.data || [];
+    const user = getUser();
+    const filteredTickets = allTickets.filter(ticket => String(ticket.departmentId) === String(user.departmentId));
+    renderTickets(filteredTickets);
+  } catch(e){
+    console.error(e);
+    document.getElementById("ticketTable").innerHTML =
+      '<tr><td colspan="8" class="empty-state"><div>⚠️ Failed to load tickets</div></td></tr>';
+  }
+}
+
+function renderDashboard(tickets) {
+  const statusCounts = {};
+  tickets.forEach(ticket => {
+    const statusName = statusMap[ticket.statusId || ticket.status] || 'Unknown';
+    statusCounts[statusName] = (statusCounts[statusName] || 0) + 1;
+  });
+
+  const statusCards = [
+    { key: 'In Progress', class: 'inprogress' },
+    { key: 'Assigned', class: 'assigned' },
+    { key: 'Resolved', class: 'resolved' },
+    { key: 'Closed', class: 'closed' }
+  ];
+
+  statsGrid.innerHTML = statusCards.map(card => {
+    const count = statusCounts[card.key] || 0;
+    const isActive = currentFilter === card.key ? 'active' : '';
+    return `
+      <div class="stat-card stat-${card.class} ${isActive}" data-filter="${card.key}">
+        <div class="stat-number">${count}</div>
+        <div class="stat-label">${card.key}</div>
+      </div>
+    `;
+  }).join('');
+
+  document.querySelectorAll('.stat-card').forEach(card => {
+    card.onclick = () => filterByStatus(card.dataset.filter);
+  });
+}
+
+function updateActiveStatusCard() {
+  document.querySelectorAll('.stat-card').forEach(card => card.classList.remove('active'));
+  if(currentFilter !== 'all'){
+    const activeCard = document.querySelector(`[data-filter="${currentFilter}"]`);
+    if(activeCard) activeCard.classList.add('active');
+  }
+}
+
+function filterByStatus(filter) {
+  currentFilter = filter;
+  const userDeptId = getUser().departmentId;
+  let filtered = allTickets.filter(t => String(t.departmentId) === String(userDeptId));
+  if(filter !== 'all'){
+    filtered = filtered.filter(t => statusMap[t.statusId || t.status] === filter);
+  }
+  renderTickets(filtered);
+  updateActiveStatusCard();
+}
+
+function renderTickets(tickets) {
+  renderDashboard(tickets);
+  updateActiveStatusCard();
+
+  const tbody = document.getElementById("ticketTable");
+  if(!tickets.length){
+    tbody.innerHTML = '<tr><td colspan="8" class="empty-state"><div>📭 No tickets found</div></td></tr>';
+    return;
+  }
+  tbody.innerHTML = "";
+  const user = getUser();
+  tickets.forEach(ticket => {
+    const statusName = statusMap[ticket.statusId || ticket.status] || "-";
+    const priorityName = priorityMap[ticket.priorityId || ticket.priority] || "-";
+    const departmentName = departmentMap[ticket.departmentId] || "-";
+
+    const canView = !ticket.assignedTo || String(ticket.assignedTo) === String(user.id);
+
+    const row = document.createElement("tr");
+    row.innerHTML = `
+      <td><strong>#${ticket.ticketId}</strong></td>
+      <td>${ticket.title || ""}</td>
+      <td>${ticket.description || ""}</td>
+      <td>${ticket.createdBy || ""}</td>
+      <td>${departmentName}</td>
+      <td>${priorityName}</td>
+      <td>${statusName}</td>
+      <td>
+        ${canView ? `<button class="view-btn" onclick="openModal(${ticket.ticketId})">View</button>` : ""}
+      </td>
+    `;
+    tbody.appendChild(row);
+  });
+}
+
+document.getElementById("searchInput").addEventListener("input", function(e){
+  const term = e.target.value.toLowerCase();
+  const userDeptId = getUser().departmentId;
+  const filtered = allTickets
+    .filter(ticket => String(ticket.departmentId) === String(userDeptId))
+    .filter(ticket => {
+      const id = String(ticket.ticketId).toLowerCase();
+      const title = (ticket.title || "").toLowerCase();
+      const userName = (ticket.createdBy || "").toLowerCase();
+      const dept = (departmentMap[ticket.departmentId] || "").toLowerCase();
+      return id.includes(term) || title.includes(term) || userName.includes(term) || dept.includes(term);
+    });
+  renderTickets(filtered);
+});
+
+// Modal elements
+const ticketModal = document.getElementById("ticketModal");
+const v_ticketId = document.getElementById("v_ticketId");
+const v_ticketTitle = document.getElementById("v_ticketTitle");
+const v_ticketDescription = document.getElementById("v_ticketDescription");
+const v_ticketUser = document.getElementById("v_ticketUser");
+const v_ticketDepartment = document.getElementById("v_ticketDepartment");
+const v_ticketPriority = document.getElementById("v_ticketPriority");
+const ticketComments = document.getElementById("ticketComments");
+const ticketFixReason = document.getElementById("ticketFixReason");
+const updateBtn = document.getElementById("updateBtn");
+const closeTicketBtn = document.getElementById("closeTicketBtn");
+const closeBtn = document.getElementById("closeBtn");
+
+// UPDATED: openModal – only auto-assign if current status is In Progress (1) or maybe Open
+async function openModal(ticketId) {
+  const user = getUser();
+  currentTicket = allTickets.find(t => t.ticketId == ticketId);
+  if (!currentTicket) return;
+
+  // Normalize current status id
+  const currentStatusId = Number(currentTicket.statusId || currentTicket.status || 0);
+
+  // Check if ticket already accepted by this user
+  const ticketKey = `${user.id}_${ticketId}`;
+  const alreadyAccepted = acceptedTickets.some(t => t.userId === user.id && t.ticketId === ticketId);
+
+  // Only allow auto change to Assigned if ticket is currently In Progress (1)
+  const canAutoAssign =
+    (currentStatusId === 1) && // In Progress
+    (!currentTicket.assignedTo || String(currentTicket.assignedTo) !== String(user.id));
+
+  if (canAutoAssign && !alreadyAccepted) {
+    // Ask once per ticket
+    if (confirm(`Do you want to accept ticket #${ticketId}?\n\nThis will assign the ticket to you and change status to "Assigned".`)) {
+      const assigned = await assignTicketToUser(true); // true = allow status change to Assigned
+      if (assigned) {
+        acceptedTickets.push({ userId: user.id, ticketId: ticketId, timestamp: Date.now() });
+        localStorage.setItem('acceptedTickets', JSON.stringify(acceptedTickets));
+      } else {
+        return;
+      }
+    } else {
+      // user cancelled, just open modal without changing status
+    }
+  } else if (!alreadyAccepted && (!currentTicket.assignedTo || String(currentTicket.assignedTo) !== String(user.id))) {
+    // Ticket already in some other status (Resolved/Closed/etc) OR already not In Progress:
+    // only set assignedTo to this user without touching status
+    await assignTicketToUser(false); // false = DO NOT touch status
+    acceptedTickets.push({ userId: user.id, ticketId: ticketId, timestamp: Date.now() });
+    localStorage.setItem('acceptedTickets', JSON.stringify(acceptedTickets));
+  }
+
+  // Open modal with ticket details
+  v_ticketId.innerText = currentTicket.ticketId;
+  v_ticketTitle.innerText = currentTicket.title || '';
+  v_ticketDescription.innerText = currentTicket.description || '';
+  v_ticketUser.innerText = currentTicket.createdBy || '';
+  v_ticketDepartment.innerText = departmentMap[currentTicket.departmentId] || '';
+  v_ticketPriority.innerText = priorityMap[currentTicket.priorityId || currentTicket.priority] || '';
+  ticketComments.value = currentTicket.comments || '';
+  ticketFixReason.value = '';
+  ticketModal.style.display = 'flex';
+}
+
+// UPDATED: assignTicketToUser – parameter controls if status should change to Assigned
+async function assignTicketToUser(shouldChangeStatus) {
+  const user = getUser();
+
+  // Keep original status
+  const originalStatusId = Number(currentTicket.statusId || currentTicket.status || 0);
+
+  // Update local ticket
+  currentTicket.assignedTo = Number(user.id);
+
+  // Only change to Assigned if allowed and current status is In Progress
+  if (shouldChangeStatus && originalStatusId === 1) {
+    currentTicket.statusId = 2;
+    currentTicket.status = 2;
+  } else {
+    currentTicket.statusId = originalStatusId;
+    currentTicket.status = originalStatusId;
+  }
+
+  currentTicket.updatedAt = new Date().toISOString();
+
+  try {
+    const res = await fetch("http://192.168.2.9/api/Internal/Tickets/UpdateTicket", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ticketId: currentTicket.ticketId,
+        title: currentTicket.title || "",
+        description: currentTicket.description || "",
+        sourceId: currentTicket.sourceId || 0,
+        createdBy: currentTicket.createdBy || "",
+        departmentId: currentTicket.departmentId || 0,
+        priorityId: currentTicket.priorityId || currentTicket.priority || 0,
+        statusId: currentTicket.statusId,   // send the final status
+        status: currentTicket.status,
+        supervisorId: currentTicket.supervisorId || 0,
+        assignedTo: Number(user.id),
+        fixReason: currentTicket.fixReason || "",
+        createdAt: currentTicket.createdAt,
+        updatedAt: currentTicket.updatedAt,
+        closedAt: currentTicket.closedAt || null,
+        comments: currentTicket.comments || ""
+      })
+    });
+
+    const data = await res.json();
+    if (data.succeed) {
+      await loadTickets();
+      return true;
+    } else {
+      console.error('Failed to assign ticket:', data);
+      // revert assign locally
+      currentTicket.assignedTo = null;
+      currentTicket.statusId = originalStatusId;
+      currentTicket.status = originalStatusId;
+      alert('Failed to assign ticket. Please try again.');
+      return false;
+    }
+  } catch (e) {
+    console.error('Error assigning ticket:', e);
+    currentTicket.assignedTo = null;
+    currentTicket.statusId = originalStatusId;
+    currentTicket.status = originalStatusId;
+    alert('Error assigning ticket. Please try again.');
+    return false;
+  }
+}
+
+function closeModal(){
+  ticketModal.style.display = 'none';
+  currentTicket = null;
+}
+
+closeBtn.onclick = closeModal;
+window.onclick = e => { if(e.target === ticketModal) closeModal(); };
+
+// Update Ticket
+updateBtn.onclick = async () => {
+  if(!currentTicket) return alert('No ticket selected');
+  const fixReason = ticketFixReason.value.trim();
+  if(!fixReason) return alert('Please enter fix reason');
+
+  try {
+    const res = await fetch("http://192.168.2.9/api/Internal/Tickets/UpdateTicket", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ticketId: currentTicket.ticketId,
+        comments: ticketComments.value,
+        fixReason
+      })
+    });
+    const data = await res.json();
+    if(data.succeed){
+      alert('Ticket updated successfully');
+      closeModal();
+      await loadTickets();
+    } else {
+      alert('Failed to update ticket');
+    }
+  } catch(e){ console.error(e); alert('Error updating ticket'); }
+};
+
+// Close Ticket
+closeTicketBtn.onclick = async () => {
+  if(!currentTicket) return alert('No ticket selected');
+  const fixReason = ticketFixReason.value.trim();
+  if(!fixReason) return alert('Please enter fix reason to close ticket');
+
+  try {
+    const res = await fetch("http://192.168.2.9/api/Internal/Tickets/CloseTicket", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ticketId: currentTicket.ticketId,
+        fixReason
+      })
+    });
+    const data = await res.json();
+    if(data.succeed){
+      alert('Ticket closed successfully');
+      closeModal();
+      await loadTickets();
+    } else {
+      alert('Failed to close ticket');
+    }
+  } catch(e){ console.error(e); alert('Error closing ticket'); }
+};
+
+async function init(){
+  await loadMappings();
+  showUserInfo();
+  await loadTickets();
+}
+init();
+</script>
+</body>
+</html>

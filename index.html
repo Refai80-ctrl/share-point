@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kpost Login</title>
+  <link
+    href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="CSS/style.css" />
+</head>
+<body>
+  <!-- Background Video -->
+  <video autoplay muted id="bg-video">
+    <source src="Photo/Scene-1.mp4" type="video/mp4" />
+    Your browser does not support HTML5 video.
+  </video>
+
+  <!-- Login Form -->
+  <div class="container">
+    <form id="loginForm" onsubmit="loginCheck(event)">
+      <h1>Login</h1>
+
+      <div class="box">
+        <input
+          type="text"
+          id="LoGin"
+          placeholder="Civil ID"
+          required
+          maxlength="12"
+          minlength="12"
+        />
+        <i class="bx bxs-user"></i>
+      </div>
+
+      <div class="box">
+        <input
+          type="password"
+          id="PasSword"
+          placeholder="Enter Your Password"
+          required
+        />
+        <i class="bx bxs-lock-alt"></i>
+      </div>
+
+      <div class="remeber">
+        <label for="rememberMe">
+          <input type="checkbox" id="rememberMe" /> Remember Me
+        </label>
+      </div>
+
+      <button type="submit" class="btn">Login</button>
+
+      <p
+        id="message"
+        style="color: red; text-align: center; margin-top: 10px;"
+      ></p>
+    </form>
+  </div>
+
+  <!-- Login Script -->
+<script>
+const API_URL = "http://192.168.2.9/api/Internal/Account/login";
+
+// Show message helper
+function setMessage(text, color = "red") {
+  const message = document.getElementById("message");
+  message.textContent = text;
+  message.style.color = color;
+}
+
+document.addEventListener("DOMContentLoaded", function () {
+  // ===== REMEMBER ME - LOAD SAVED CREDENTIALS =====
+  const savedCivilId = localStorage.getItem("savedCivilId");
+  const savedPassword = localStorage.getItem("savedPassword");
+  const rememberChecked = localStorage.getItem("rememberChecked") === "true";
+  
+  const civilIdInput = document.getElementById("LoGin");
+  const passwordInput = document.getElementById("PasSword");
+  const rememberCheckbox = document.getElementById("rememberMe");
+  
+  if (savedCivilId && savedPassword && rememberChecked) {
+    civilIdInput.value = savedCivilId;
+    passwordInput.value = savedPassword;
+    rememberCheckbox.checked = true;
+  }
+  
+  // Auto-redirect if already logged in
+  const alreadyLoggedIn =
+    localStorage.getItem("loggedIn") === "true" ||
+    sessionStorage.getItem("loggedIn") === "true";
+
+  if (alreadyLoggedIn) {
+    window.location.href = "mainpage.html";
+    return;
+  }
+
+  // ===== PASSWORD EYE TOGGLE =====
+  const togglePassword = document.getElementById("togglePassword");
+  if (togglePassword && passwordInput) {
+    togglePassword.addEventListener("click", function () {
+      const isPassword = passwordInput.type === "password";
+      passwordInput.type = isPassword ? "text" : "password";
+      this.classList.toggle("bx-show");
+      this.classList.toggle("bx-hide");
+    });
+  }
+});
+
+async function loginCheck(event) {
+  event.preventDefault();
+
+  const userName = document.getElementById("LoGin").value.trim();
+  const password = document.getElementById("PasSword").value;
+  const remember = document.getElementById("rememberMe").checked;
+  const loginButton = document.querySelector(".btn");
+
+  // Validation
+  if (userName.length !== 12) {
+    setMessage("Civil ID must be 12 digits.", "red");
+    return;
+  }
+  if (!password) {
+    setMessage("Please enter your password.", "red");
+    return;
+  }
+
+  // ===== SAVE CREDENTIALS IF REMEMBER ME CHECKED =====
+  if (remember) {
+    localStorage.setItem("savedCivilId", userName);
+    localStorage.setItem("savedPassword", password);
+    localStorage.setItem("rememberChecked", "true");
+  } else {
+    localStorage.removeItem("savedCivilId");
+    localStorage.removeItem("savedPassword");
+    localStorage.removeItem("rememberChecked");
+  }
+
+  // Rest of your existing login logic...
+  setMessage("Logging in...", "blue");
+  loginButton.disabled = true;
+  loginButton.textContent = "Please wait...";
+
+  try {
+    const response = await fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userName, password }),
+    });
+
+    if (!response.ok) {
+      setMessage("Server error. Please try again.", "red");
+      loginButton.disabled = false;
+      loginButton.textContent = "Login";
+      return;
+    }
+
+    const data = await response.json();
+    console.log("Login API response:", data);
+
+    if (data.code === 200 && data.succeed) {
+      setMessage("Login successful! Redirecting...", "green");
+
+      const storage = remember ? localStorage : sessionStorage;
+      storage.setItem("loggedIn", "true");
+
+      if (data.data) {
+        storage.setItem("token", data.data.token || "");
+        storage.setItem("userName", data.data.name || "");
+        storage.setItem("civilId", data.data.civilId || "");
+        storage.setItem("employeeId", data.data.employeeId || "");
+        storage.setItem("phoneNumber", data.data.phoneNumber || "");
+        storage.setItem("userRole", data.data.roleName || "");
+        storage.setItem("userRoleId", data.data.roleId || "");
+        storage.setItem("userId", data.data.userId || "");
+        storage.setItem("departmentId", data.data.departmentId || "");
+
+        if (data.data.image) {
+          storage.setItem("userImage", data.data.image);
+        }
+      }
+
+      setTimeout(() => {
+        window.location.href = "mainpage.html";
+      }, 800);
+    } else {
+      const errMsg = data.message || "Invalid Civil ID or password.";
+      setMessage(errMsg, "red");
+    }
+  } catch (error) {
+    console.error("Login error:", error);
+    setMessage("Error connecting to server. Please check your network.", "red");
+  } finally {
+    const loginButtonFinal = document.querySelector(".btn");
+    loginButtonFinal.disabled = false;
+    loginButtonFinal.textContent = "Login";
+  }
+}
+</script>
+
+</body>
+</html>

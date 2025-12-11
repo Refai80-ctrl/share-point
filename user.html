@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>User Information And Registration</title>
+
+  <!-- Bootstrap CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <!-- Bootstrap Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
+
+  <link rel="stylesheet" href="Full Purchase Data file/test.css">
+</head>
+
+<body class="bg-light">
+
+  <h1 class="Head text-center py-4">User Information</h1>
+
+  <!-- Top Control Bar -->
+  <section class="p-4">
+    <div class="col-12">
+      <div class="table-responsive shadow-sm rounded">
+        <table class="table table-bordered align-middle text-center table-hover" id="PurchaseNAV">
+          <thead class="table-header sticky-top">
+            <tr class="align-middle">
+              <th colspan="2">
+                <div class="d-flex justify-content-between align-items-center flex-wrap">
+
+                  <!-- Center: Search Bar -->
+                  <div class="search-box mt-2 mt-md-0">
+                    <input type="text" id="searchInput" class="form-control"
+                      placeholder="Search details..." onkeyup="searchTable()" />
+                    <i class="bi bi-search search-icon"></i>
+                  </div>
+
+                </div>
+              </th>
+            </tr>
+          </thead>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- User Table -->
+  <section class="p-4">
+    <div class="col-12">
+      <div class="table-responsive shadow-sm rounded">
+        <table class="table table-bordered align-middle text-center table-hover modern-table" id="purchaseTable">
+          <thead class="table-header sticky-top">
+            <tr class="align-middle">
+              <th>ID</th>
+              <th>Name</th>
+              <th>Civil ID</th>
+              <th>Phone Number</th>
+              <th>Employee ID</th>
+              <th>Department</th>
+              <th>Role</th>
+              <th>Nationality</th>
+              <th>Email ID</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="purchaseBody">
+            <tr>
+              <td colspan="10" class="text-center text-primary">Loading...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    // Search function
+    function searchTable() {
+      const input = document.getElementById("searchInput").value.toLowerCase();
+      const rows = document.querySelectorAll("#purchaseBody tr");
+
+      rows.forEach(row => {
+        row.style.display = row.textContent.toLowerCase().includes(input) ? "" : "none";
+      });
+    }
+
+    // Load User Data
+    async function loadAssignDetails() {
+      try {
+        const response = await fetch("http://192.168.2.9/api/Internal/Account/GetUsers");
+        const raw = await response.text();
+
+        console.log("RAW:", raw);
+
+        let data;
+        try {
+          data = JSON.parse(raw);
+        } catch (err) {
+          console.error("JSON Error:", err);
+          document.getElementById("purchaseBody").innerHTML =
+            `<tr><td colspan="10" class="text-danger text-center">Invalid JSON from backend</td></tr>`;
+          return;
+        }
+
+        console.log("PARSED DATA:", data);
+
+        if (!data || !Array.isArray(data.data)) {
+          document.getElementById("purchaseBody").innerHTML =
+            `<tr><td colspan="10" class="text-danger text-center">No valid data found</td></tr>`;
+          return;
+        }
+
+        const list = data.data;
+        const tbody = document.getElementById("purchaseBody");
+        tbody.innerHTML = "";
+
+        if (list.length === 0) {
+          tbody.innerHTML =
+            `<tr><td colspan="10" class="text-warning text-center">No records available</td></tr>`;
+          return;
+        }
+
+        list.forEach(item => {
+          const row = document.createElement("tr");
+          row.innerHTML = `
+            <td>${item.id ?? "-"}</td>
+            <td>${item.name ?? "-"}</td>
+            <td>${item.civilId ?? "-"}</td>
+            <td>${item.phoneNumber ?? "-"}</td>
+            <td>${item.employeeId ?? "-"}</td>
+            <td>${item.departmentId ?? "-"}</td>
+            <td>${item.titleId ?? "-"}</td>   <!-- Role -->
+            <td>${item.nationality ?? "-"}</td>
+            <td>${item.emailId ?? "-"}</td>
+             <button class="btn btn-sm btn-outline-primary" title="Edit">
+              <i class="bi bi-pencil-square"></i>
+            </button>
+          `;
+          tbody.appendChild(row);
+        });
+
+      } catch (error) {
+        console.error("Fetch Error:", error);
+        document.getElementById("purchaseBody").innerHTML =
+          `<tr><td colspan="10" class="text-danger text-center">Failed to load data</td></tr>`;
+      }
+    }
+
+    // Call the function
+    loadAssignDetails();
+  </script>
+
+  <!-- Bootstrap JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+
+</body>
+</html>

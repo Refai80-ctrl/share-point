@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ticket Management System</title>
+<link rel="stylesheet" href="CSS/ticek.css">
+</head>
+<body>
+
+
+<div class="container">
+    <header class="header">
+        <h1>Ticket Management System</h1>
+        <div class="user-info" id="user-info">Loading...</div>
+    </header>
+
+
+    <div class="btn-container">
+        <button id="toggle-form-btn" aria-label="Create new ticket">Create New Ticket</button>
+        <button id="show-all-btn" style="display:none;">Show All Tickets</button>
+    </div>
+
+
+    <!-- Modal -->
+    <div class="modal" id="form-modal" role="dialog" aria-labelledby="modal-title" aria-hidden="true">
+        <div class="modal-content">
+            <h2 id="modal-title">Create New Ticket</h2>
+           
+            <form id="ticket-form" autocomplete="off">
+                <div class="form-group">
+                    <label for="tic-titel">Ticket Title *</label>
+                    <input type="text" id="tic-titel" placeholder="Enter a clear ticket title" required aria-required="true">
+                </div>
+
+
+                <div class="form-group">
+                    <label for="tic-dis">Description *</label>
+                    <textarea id="tic-dis" placeholder="Describe your issue in detail..." required aria-required="true" rows="4"></textarea>
+                </div>
+
+
+                <div class="form-group">
+                    <label for="tick-dep">Assign To Department *</label>
+                    <select id="tick-dep" required aria-required="true">
+                        <option value="" disabled selected>Loading departments...</option>
+                    </select>
+                </div>
+
+
+                <div class="form-group">
+                    <label for="tick-pri">Priority *</label>
+                    <select id="tick-pri" required aria-required="true">
+                        <option value="" disabled selected>Loading priorities...</option>
+                    </select>
+                </div>
+
+
+                <div id="message" role="alert" aria-live="polite"></div>
+
+
+                <div class="btn-group">
+                    <button type="button" class="btn-cancel" id="cancel-btn">Cancel</button>
+                    <button type="submit" id="create-ticket">Create Ticket</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+
+    <!-- Dashboard Section -->
+    <div class="section dashboard">
+        <h2>My Tickets Dashboard</h2>
+        <div class="stats-grid" id="stats-grid">
+            <!-- Stats cards populated by JS -->
+        </div>
+    </div>
+
+
+    <!-- Tickets Section -->
+    <div class="section">
+        <div class="section-header">
+            <h2 id="section-title">Total Ticket (My)</h2>
+            <div class="ticket-count" id="ticket-count">0 tickets</div>
+        </div>
+       
+        <div class="search-container">
+            <input type="text" id="search-box" placeholder="Search my tickets..." aria-label="Search my tickets">
+        </div>
+
+
+        <div class="table-wrapper">
+            <table id="ticket-table" role="table" aria-label="My tickets table">
+                <thead>
+                    <tr>
+                        <th>ID</th><th>Title</th><th>Department</th><th>Priority</th><th>Status</th>
+                        <th>Created Date</th><th>Ticket Conversion</th><th>Ticket Close Date</th><th>Close Ticket</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr><td colspan="9" class="empty-message">Loading your tickets...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+
+<script>
+const API_BASE = "http://192.168.2.9/api/Internal";
+
+
+let departmentMap = {};
+let priorityMap = {};
+let statusMap = {};
+let allMyTickets = [];
+let currentFilter = 'all'; // 'all', 'inprogress', 'assigned', 'resolved', 'closed'
+
+
+const modal = document.getElementById('form-modal');
+const form = document.getElementById('ticket-form');
+const msg = document.getElementById('message');
+const toggleBtn = document.getElementById('toggle-form-btn');
+const cancelBtn = document.getElementById('cancel-btn');
+const searchBox = document.getElementById('search-box');
+const userInfo = document.getElementById('user-info');
+const ticketCount = document.getElementById('ticket-count');
+const tbody = document.querySelector('#ticket-table tbody');
+const statsGrid = document.getElementById('stats-grid');
+const showAllBtn = document.getElementById('show-all-btn');
+const sectionTitle = document.getElementById('section-title');
+
+
+document.addEventListener('DOMContentLoaded', () => {
+    const user = getUser();
+
+
+    if (!user.id) {
+        toggleBtn.disabled = true;
+        toggleBtn.textContent = "Login Required";
+        userInfo.textContent = "Not logged in";
+    } else {
+        userInfo.textContent = "Welcome, " + user.name;
+    }
+
+
+    Promise.all([loadDepartments(), loadPriorities(), loadStatuses()])
+        .then(() => loadTicketsForUser());
+
+
+    toggleBtn.onclick = openModal;
+    cancelBtn.onclick = closeModal;
+    modal.onclick = e => { if (e.target === modal) closeModal(); };
+    form.onsubmit = onSubmitTicket;
+    searchBox.oninput = onSearch;
+    showAllBtn.onclick = () => filterByStatus('all');
+});
+
+
+// Get stored user
+function getUser() {
+    return {
+        name: localStorage.getItem("userName") || sessionStorage.getItem("userName") || "",
+        id: localStorage.getItem("userId") || sessionStorage.getItem("userId") || ""
+    };
+}
+
+
+// Load dropdowns
+function loadDepartments() {
+    return fetch(API_BASE + "/Machine/GetDepartment")
+        .then(r => r.json()).then(d => {
+            const sel = document.getElementById("tick-dep");
+            sel.innerHTML = '<option value="" disabled selected>Select Department</option>';
+            d.data?.forEach(x => {
+                sel.innerHTML += `<option value="${x.id}">${x.departmentname}</option>`;
+                departmentMap[x.id] = x.departmentname;
+            });
+        });
+}
+
+
+function loadPriorities() {
+    return fetch(API_BASE + "/Tickets/GetTicketPriority")
+        .then(r => r.json()).then(d => {
+            const sel = document.getElementById("tick-pri");
+            sel.innerHTML = '<option value="" disabled selected>Select Priority</option>';
+            d.data?.forEach(x => {
+                sel.innerHTML += `<option value="${x.id}">${x.priorityname}</option>`;
+                priorityMap[x.id] = x.priorityname;
+            });
+        });
+}
+
+
+function loadStatuses() {
+    return fetch(API_BASE + "/Tickets/GetTicketStatus")
+        .then(r => r.json()).then(d => {
+            d.data?.forEach(s => {
+                let displayName = s.statusname;
+                if (s.id == 1) displayName = 'In Progress';
+                if (s.id == 2) displayName = 'Assigned';
+                if (s.id == 3) displayName = 'Resolved';
+                if (s.id == 4) displayName = 'Closed';
+                statusMap[s.id] = displayName;
+            });
+        });
+}
+
+
+// Filter tickets by status
+function filterByStatus(filter) {
+    currentFilter = filter;
+    let filteredTickets;
+   
+    if (filter === 'all') {
+        filteredTickets = allMyTickets;
+        sectionTitle.textContent = 'Total Ticket (My)';
+        showAllBtn.style.display = 'none';
+    } else {
+        filteredTickets = allMyTickets.filter(t => statusMap[t.status] === filter);
+        sectionTitle.textContent = `${filter} Tickets`;
+        showAllBtn.style.display = 'inline-block';
+    }
+   
+    // Update active card
+    document.querySelectorAll('.stat-card').forEach(card => card.classList.remove('active'));
+    if (filter !== 'all') {
+        const activeCard = document.querySelector(`.stat-${filter.toLowerCase().replace(' ', '')}`);
+        if (activeCard) activeCard.classList.add('active');
+    }
+   
+    renderTickets(filteredTickets);
+}
+
+
+// Dashboard render function with click handlers
+function renderDashboard(tickets) {
+    const statusCounts = {};
+   
+    tickets.forEach(t => {
+        const statusName = statusMap[t.status] || 'Unknown';
+        statusCounts[statusName] = (statusCounts[statusName] || 0) + 1;
+    });
+   
+    const statusCards = [
+        { key: 'In Progress', class: 'inprogress', filter: 'In Progress' },
+        { key: 'Assigned', class: 'assigned', filter: 'Assigned' },
+        { key: 'Resolved', class: 'resolved', filter: 'Resolved' },
+        { key: 'Closed', class: 'closed', filter: 'Closed' }
+    ];
+   
+    statsGrid.innerHTML = statusCards.map(card => {
+        const count = statusCounts[card.key] || 0;
+        return `
+            <div class="stat-card stat-${card.class}" data-filter="${card.filter}">
+                <div class="stat-number">${count}</div>
+                <div class="stat-label">${card.key}</div>
+            </div>
+        `;
+    }).join('');
+   
+    // Add click handlers to stat cards
+    document.querySelectorAll('.stat-card').forEach(card => {
+        card.onclick = () => filterByStatus(card.dataset.filter);
+    });
+}
+
+
+// Load logged user tickets
+function loadTicketsForUser() {
+    const user = getUser();
+    fetch(API_BASE + "/Tickets/GetTickets")
+        .then(r => r.json()).then(d => {
+            const all = d.data || [];
+            allMyTickets = all.filter(t =>
+                String(t.sourceId) === String(user.id) ||
+                t.createdBy === user.name
+            );
+            renderTickets(allMyTickets);
+        });
+}
+
+
+// Render ticket rows + dashboard
+function renderTickets(list) {
+    renderDashboard(allMyTickets); // Always render full dashboard
+   
+    tbody.innerHTML = "";
+    if (!list.length) {
+        tbody.innerHTML = "<tr><td colspan='9' class='empty-message'>No tickets found</td></tr>";
+        ticketCount.textContent = "0 tickets";
+        return;
+    }
+
+
+    list.forEach(t => {
+        tbody.innerHTML += `
+            <tr>
+                <td>${t.ticketId}</td>
+                <td>${t.title || "-"}</td>
+                <td>${departmentMap[t.departmentId] || "-"}</td>
+                <td>${priorityMap[t.priority] || "-"}</td>
+                <td>${statusMap[t.status] || "-"}</td>
+                <td>${t.createdAt ? new Date(t.createdAt).toLocaleString() : "-"}</td>
+                <td><button class="view-ticket-btn" data-id="${t.ticketId}">View</button></td>
+                <td>${t.closedAt ? new Date(t.closedAt).toLocaleString() : "-"}</td>
+                <td>${t.status != 4 ? `<button class="close-ticket-btn" style="background: red;" data-id="${t.ticketId}">Close</button>` : "Closed"}</td>
+            </tr>
+        `;
+    });
+
+
+    ticketCount.textContent = list.length + " tickets";
+
+
+    document.querySelectorAll('.view-ticket-btn').forEach(btn => btn.onclick = () => viewTicket(btn.dataset.id));
+    document.querySelectorAll('.close-ticket-btn').forEach(btn => btn.onclick = closeTicket);
+}
+
+
+// View full ticket
+function viewTicket(id) {
+    const t = allMyTickets.find(x => x.ticketId == id);
+    alert(`
+ID: ${t.ticketId}
+Title: ${t.title}
+Description: ${t.description}
+Department: ${departmentMap[t.departmentId]}
+Priority: ${priorityMap[t.priority]}
+Status: ${statusMap[t.status]}
+Created: ${t.createdAt ? new Date(t.createdAt).toLocaleString() : "N/A"}
+Closed: ${t.closedAt ? new Date(t.closedAt).toLocaleString() : "Not closed"}
+    `);
+}
+
+
+// FIXED Close ticket with warning message
+function closeTicket(event) {
+    const btn = event.target;
+    const ticketId = btn.dataset.id;
+    const t = allMyTickets.find(x => x.ticketId == ticketId);
+   
+    if (!t) {
+        alert("Ticket not found!");
+        return;
+    }
+
+
+    // Enhanced warning message with ticket details
+    const userConfirmed = confirm(
+        `⚠️  CLOSE TICKET CONFIRMATION ⚠️\n\n` +
+        `Ticket ID: #${t.ticketId}\n` +
+        `Title: ${t.title}\n` +
+        `Current Status: ${statusMap[t.status]}\n` +
+        `New Status: CLOSED (ID: 4)\n\n` +
+        `This action is PERMANENT and cannot be undone!\n\n` +
+        `Do you want to proceed?`
+    );
+   
+    if (!userConfirmed) {
+        return;
+    }
+
+
+    const payload = {
+        ticketId: parseInt(t.ticketId),
+        title: t.title,
+        description: t.description,
+        sourceId: parseInt(t.sourceId) || 0,
+        createdBy: t.createdBy,
+        departmentId: parseInt(t.departmentId) || 0,
+        priority: parseInt(t.priority) || 0,
+        status: 4,  // ✅ Status ID 4 = "Closed" (matches your API)
+        supervisorId: parseInt(t.supervisorId) || 0,
+        assignedTo: parseInt(t.assignedTo) || 0,
+        fixReason: t.fixReason || "Closed by user request",
+        createdAt: t.createdAt,
+        updatedAt: new Date().toISOString(),
+        closedAt: new Date().toISOString(),
+        comments: (t.comments || "") + "\n[Closed by user on " + new Date().toLocaleString() + "]"
+    };
+
+
+    // Show loading state on button
+    const originalText = btn.textContent;
+    btn.textContent = "Closing...";
+    btn.disabled = true;
+
+
+    fetch(API_BASE + "/Tickets/UpdateTicket", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+    })
+    .then(r => {
+        if (!r.ok) {
+            throw new Error(`HTTP ${r.status}: ${r.statusText}`);
+        }
+        return r.json();
+    })
+    .then(data => {
+        if (data.succeed || data.code === 200) {
+            alert("✅ Ticket closed successfully!");
+            loadTicketsForUser();  // Refresh table
+        } else {
+            throw new Error(data.message || "Unknown error from server");
+        }
+    })
+    .catch(error => {
+        console.error("Close ticket error:", error);
+        alert("❌ Error closing ticket: " + error.message);
+    })
+    .finally(() => {
+        // Reset button state
+        btn.textContent = originalText;
+        btn.disabled = false;
+    });
+}
+
+
+// Submit new ticket
+function onSubmitTicket(e) {
+    e.preventDefault();
+    const user = getUser();
+    const payload = {
+        ticketId: 0,
+        title: document.getElementById("tic-titel").value,
+        description: document.getElementById("tic-dis").value,
+        departmentId: Number(document.getElementById("tick-dep").value),
+        priority: Number(document.getElementById("tick-pri").value),
+        status: 1,
+        createdBy: user.name,
+        sourceId: Number(user.id)
+    };
+
+
+    fetch(API_BASE + "/Tickets/AddTickets", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(payload)
+    }).then(r => r.json())
+        .then(() => {
+            closeModal();
+            loadTicketsForUser();
+        });
+}
+
+
+// Search (works with current filter)
+function onSearch(e){
+    const q = e.target.value.toLowerCase();
+    let filtered = allMyTickets.filter(t =>
+        (t.title || "").toLowerCase().includes(q) ||
+        (departmentMap[t.departmentId] || "").toLowerCase().includes(q)
+    );
+   
+    // Apply status filter if active
+    if (currentFilter !== 'all') {
+        filtered = filtered.filter(t => statusMap[t.status] === currentFilter);
+    }
+   
+    renderTickets(filtered);
+}
+
+
+function openModal(){ modal.classList.add("active"); }
+function closeModal(){ modal.classList.remove("active"); form.reset(); msg.textContent=""; }
+</script>
+</body>
+</html> 

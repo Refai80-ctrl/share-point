@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Main Page - KPOST</title>
+  <link rel="stylesheet" href="CSS/mainpage.css" />
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+    rel="stylesheet"
+    integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
+    crossorigin="anonymous"
+  />
+</head>
+<body>
+  <!-- ==================== SIDEBAR ==================== -->
+  <div class="sidebar">
+    <!-- Logo -->
+    <img src="Photo/kpost.jpg" alt="KPOST Logo" />
+    <h2>Main Menu</h2>
+
+    <!-- User Info Card -->
+    <div class="user-info-card">
+      <h3 id="userName">Loading...</h3>
+      <span id="userRole">...</span><br>
+      <span id="userCivilId"></span>
+    </div>
+
+    <!-- Dashboard -->
+    <div class="menu-block" id="menu-dashboard">
+      <div class="menu-item" onclick="toggleSubmenu(this)">
+        <h3>Dashboard</h3>
+        <span class="arrow">&#9660;</span>
+      </div>
+      <div class="submenu">
+        <!-- Dashboard submenu items here -->
+      </div>
+    </div>
+
+    <!-- Master Data -->
+    <div class="menu-block" id="menu-master">
+      <div class="menu-item" onclick="toggleSubmenu(this)">
+        <h3>Master Data</h3>
+        <span class="arrow">&#9660;</span>
+      </div>
+      <div class="submenu"> 
+        <a href="Master Data Files/department.html">Department</a>
+        <a href="Master Data Files/device.html">Devices</a>
+        <a href="Master Data Files/brand.html">Brand</a>
+        <a href="Master Data Files/model.html">Devices Model</a>
+        <a href="Master Data Files/vlan.html">VLAN</a>
+        <a href="Master Data Files/synology.html">Synology Chat</a>
+        <a href="Master Data Files/ServerType.html">Server Type</a>
+        <a href="Master Data Files/emailplans.html">Email Plans</a>
+        <a href="Master Data Files/emailID.html">Email ID</a>  
+        <a href="Master Data Files/dgroup.html">Domain User Group</a>
+        <a href="Master Data Files/domainusername.html">Domain User</a>
+        <a href="Master Data Files/storange.html">Storage</a>
+        <a href="Master Data Files/storangetype.html">Storage Type</a>
+        <a href="Master Data Files/os.html">OS</a>
+        <a href="Master Data Files/OSkey.html">OS Key</a>
+        <a href="Master Data Files/ipaddress.html">IP Address</a>
+        <a href="Master Data Files/ram.html">RAM</a>
+        <a href="Master Data Files/ramtype.html">RAM Type</a>
+        <a href="Master Data Files/antiname.html">Antivirus Name</a>
+        <a href="Master Data Files/antiviruspolicy.html">Antivirus Version</a>
+        <a href="Master Data Files/portnumber.html">Port Number</a>
+        <a href="Master Data Files/vendor.html">Vendor List</a>
+        <a href="Master Data Files/dhcpserver.html">DHCP Server</a>
+        <a href="Master Data Files/gateway.html">Gateway</a>
+        <a href="Master Data Files/scannertype.html">Scanner Type</a>
+        <a href="Master Data Files/printertech.html">Printer Technology</a>
+        <a href="Master Data Files/printertype.html">Printer Type</a>
+        <a href="Master Data Files/cameratype.html">Camera Type</a>
+        <a href="Master Data Files/totalnetworkport.html">Total Network Port</a>
+        <a href="Master Data Files/switchtype.html">Switch Type</a>
+        <a href="Master Data Files/moblietype.html">Mobile Type</a>
+        <a href="Master Data Files/videorecord.html">Video Record</a>
+      </div>
+    </div>
+
+    <!-- Asset Management -->
+    <div class="menu-block" id="menu-asset">
+      <div class="menu-item" onclick="toggleSubmenu(this)">
+        <h3>Asset Management</h3>
+        <span class="arrow">&#9660;</span>
+      </div>
+      <div class="submenu">
+        <a href="Full Purchase Data file/fullpurchase.html">PC</a>
+        <a href="#">Phone</a>
+        <a href="#">Monitor</a>
+        <a href="#">SIM</a>
+        <a href="#">Server</a>
+        <a href="#">Printer</a>
+        <a href="#">Camera</a>
+      </div>
+    </div>
+
+    <!-- User Management -->
+    <div class="menu-block" id="menu-user">
+      <div class="menu-item" onclick="toggleSubmenu(this)">
+        <h3>User Management</h3>
+        <span class="arrow">&#9660;</span>
+      </div>
+      <div class="submenu">
+        <a href="register.html">User Register</a>
+        <a href="user.html">Registered Users List</a>
+        <a href="#">Call center</a>
+      </div>
+    </div>
+
+    <!-- IT Memo -->
+    <div class="menu-block" id="menu-memo">
+      <div class="menu-item" onclick="toggleSubmenu(this)">
+        <h3>IT Memo</h3>
+        <span class="arrow">&#9660;</span>
+      </div>
+      <div class="submenu">
+        <a href="memo.html">ID Card Memo</a>
+        <a href="dataentry.html">Data Entry</a>
+      </div>
+    </div>
+
+    <!-- Ticket -->
+    <div class="menu-block" id="menu-ticket">
+      <div class="menu-item" onclick="toggleSubmenu(this)">
+        <h3>Ticket</h3>
+        <span class="arrow">&#9660;</span>
+      </div>
+      <div class="submenu">
+        <a href="ticket.html">Create Ticket</a>
+        <a href="assigntome.html">My Tickets</a>
+      </div>
+    </div>
+
+        <!-- Ticket -->
+    <div class="menu-block" id="menu-ticket">
+      <div class="menu-item" onclick="toggleSubmenu(this)">
+        <h3>Purchase</h3>
+        <span class="arrow">&#9660;</span>
+      </div>
+      <div class="submenu">
+        <a href="Full Purchase Data file/fullPurcahseServer.html">server</a>
+        <a href="Full Purchase Data file/PurcahseSwitch.html">Switch</a>
+        <a href="purcahsefile/purchasePrinter.html">Printer</a>
+        <a href="purcahsefile/purcahseNVR.html">NVR</a>
+        <a href="purcahsefile/purchasecamera.html">Camera</a>
+        <a href="purcahsefile/purchaseAccesspoin.html">Access Point</a>
+        <a href="purcahsefile/purchaseScanner.html">Scanner</a>
+        <a href="purcahsefile/purcahsefirewall.html">Fire wall</a>
+      </div>
+    </div>
+
+    <!-- Logout -->
+    <div class="logout-container">
+      <button onclick="logout()" class="logout-button">Logout</button>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <div class="main-side">
+    <!-- Asset Cards -->
+    <div class="boxwith box2">
+      <img src="Photo/computer-screen.png" alt="Computer" />
+      <h1>PC</h1>
+      <p>60/58</p>
+    </div>
+    <div class="boxwith box2">
+      <img src="Photo/printing.png" alt="Printer" />
+      <h1>Printer</h1>
+      <p>20/18</p>
+    </div>
+    <div class="boxwith box2">
+      <img src="Photo/switch.png" alt="Switch" />
+      <h1>Switch</h1>
+      <p>12/9</p>
+    </div>
+    <div class="boxwith box1">
+      <img src="Photo/smartphone.png" alt="Phone" />
+      <h1>Phone</h1>
+      <p>50/45</p>
+    </div>
+    <div class="boxwith box1">
+      <img src="Photo/barcode-scanner (1).png" alt="Scanner" />
+      <h1>Scanner</h1>
+      <p>10/10</p>
+    </div>
+    <div class="boxwith box1">
+      <img src="Photo/security-camera (1).png" alt="Camera" />
+      <h1>Camera</h1>
+      <p>55/46</p>
+    </div>
+  </div>
+
+  <!-- ==================== JAVASCRIPT ==================== -->
+  <script>
+    // ===== ROLE PERMISSIONS =====
+    const ROLES = {
+      1: { name: "IT Super Admin", dashboard: true, master: true, asset: true, user: true, memo: true, side:false },
+      2: { name: "IT Admin",      dashboard: true, master: true, asset: true, user: true, memo: true, side: true },
+      3: { name: "Supervisor",    dashboard: true, master: true, asset: true, user: false, memo: true,side:false },
+      4: { name: "Staff",         dashboard: false, master: false, asset: false, user: false, memo: false ,side:false },
+      5: { name: "Manager",       dashboard: true, master: false, asset: false, user: true, memo: false, side:false }
+    };
+
+    document.addEventListener("DOMContentLoaded", () => {
+      if (!isLoggedIn()) redirectToLogin();
+
+      const roleId = getRoleId();
+      showUserInfo(roleId);
+      applyPermissions(roleId);
+    });
+
+    // ===== LOGIN CHECK =====
+    function isLoggedIn() {
+      return (
+        localStorage.getItem("loggedIn") === "true" ||
+        sessionStorage.getItem("loggedIn") === "true"
+      );
+    }
+
+    function redirectToLogin() {
+      alert("You must login first!");
+      window.location.href = "index.html";
+    }
+
+    // ===== USER INFO =====
+    function showUserInfo(roleId) {
+      const name =
+        localStorage.getItem("userName") ||
+        sessionStorage.getItem("userName") ||
+        "Guest";
+      const civilId =
+        localStorage.getItem("civilId") ||
+        sessionStorage.getItem("civilId") ||
+        "";
+      const roleName = ROLES[roleId].name;
+
+      document.getElementById("userName").textContent = name;
+      document.getElementById("userCivilId").textContent = civilId;
+      document.getElementById("userRole").textContent = roleName;
+    }
+
+    // ===== GET ROLE ID =====
+    function getRoleId() {
+      const id =
+        localStorage.getItem("userRoleId") ||
+        sessionStorage.getItem("userRoleId");
+      if (id) return parseInt(id);
+
+      const roleName =
+        localStorage.getItem("userRole") ||
+        sessionStorage.getItem("userRole") ||
+        "Staff";
+      return (
+        parseInt(
+          Object.keys(ROLES).find((key) => ROLES[key].name === roleName)
+        ) || 4
+      );
+    }
+
+    // ===== APPLY PERMISSIONS =====
+    function applyPermissions(roleId) {
+      const perms = ROLES[roleId];
+      if (!perms) return;
+
+      // Show/hide sidebar menu blocks
+      ["dashboard", "master", "asset", "user", "memo"].forEach((key) => {
+        const el = document.getElementById(`menu-${key}`);
+        if (el) el.style.display = perms[key] ? "block" : "none";
+      });
+
+      // Ticket tied to memo permission
+      const ticketMenu = document.getElementById("menu-ticket");
+      if (ticketMenu) {
+        ticketMenu.style.display = perms.memo ? "block" : "none";
+      }
+
+      // Control MAIN CONTENT visibility with perms.side
+      const mainSide = document.querySelector(".main-side");
+      if (mainSide && "side" in perms) {
+        mainSide.style.display = perms.side ? "grid" : "none";
+      }
+
+      // Save for other pages
+      sessionStorage.setItem("userPermissions", JSON.stringify(perms));
+    }
+
+    // ===== TOGGLE SUBMENU =====
+    function toggleSubmenu(el) {
+      const submenu = el.parentElement.querySelector(".submenu");
+      const arrow = el.querySelector(".arrow");
+      const open = submenu.style.display === "block";
+
+      submenu.style.display = open ? "none" : "block";
+      arrow.classList.toggle("up", !open);
+    }
+
+    // ===== LOGOUT =====
+    function logout() {
+      if (confirm("Are you sure you want to logout?")) {
+        localStorage.clear();
+        sessionStorage.clear();
+        window.location.href = "index.html";
+      }
+    }
+  </script>
+</body>
+</html>

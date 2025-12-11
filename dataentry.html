@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PIN MAILER UNIT - MAIL CENTRE</title>
+    <style>
+      * {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: Arial, sans-serif;
+  padding: 20px;
+  background: #f5f5f5;
+}
+
+/* FIXED A4 SIZE */
+.page {
+  width: 210mm;
+  height: 297mm;
+  max-height: 297mm;
+  margin: 0 auto;
+  background: white;
+  padding: 8mm 12mm;
+  box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+  position: relative;
+  overflow: hidden;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 8px;
+}
+
+.logo-left,
+.logo-right {
+  width: 180px;
+}
+
+.logo-left img,
+.logo-right img {
+  width: 100%;
+  height: 100px;
+}
+
+.date-line {
+  font-size: 13px;
+  margin: 5px 0 8px 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.date-line strong {
+  font-weight: bold;
+}
+
+.date-input {
+  border: none;
+  border-bottom: 1px solid #000;
+  padding: 2px 5px;
+  font-size: 16px;
+  font-weight: bold;
+  width: 120px;
+}
+
+.date-input:focus {
+  outline: none;
+  border-bottom: 2px solid #0066cc;
+}
+
+.title {
+  text-align: center;
+  font-size: 16px;
+  font-weight: bold;
+  margin: 8px 0;
+  letter-spacing: 0.5px;
+}
+
+.quarter-line {
+  font-size: 13px;
+  font-weight: bold;
+  margin-bottom: 6px;
+}
+
+.form-line {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+
+.form-line strong {
+  font-weight: bold;
+}
+
+.acknowledgment {
+  font-size: 14px;
+  margin: 8px 0;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 6px 0;
+  border: 1.5px solid #000;
+}
+
+th,
+td {
+  border: 1px solid #000;
+  padding: 3px 6px;
+  text-align: left;
+  font-size: 13px;
+}
+
+th {
+  background: white;
+  font-weight: normal;
+}
+
+td {
+  font-weight: bold;
+}
+
+td:last-child {
+  text-align: center;
+  width: 100px;
+}
+
+.qty-input {
+  width: 80px;
+  border: none;
+  text-align: center;
+  font-size: 17px;
+  font-weight: bold;
+  padding: 4px;
+  background: transparent;
+}
+
+.qty-input:focus {
+  outline: 1px solid #0066cc;
+  background: #f0f8ff;
+}
+
+.total-input {
+  background: #c0c0c0 !important;
+  cursor: not-allowed;
+}
+
+.total-row {
+  background: #c0c0c0;
+}
+
+.total-row td {
+  font-weight: bold;
+}
+
+.kpc-row td:first-child {
+  color: red;
+}
+
+.boxes-container {
+  margin: 8px 0;
+}
+
+.pins-return {
+  display: inline-block;
+  border: 2px solid #000;
+  margin-bottom: 8px;
+}
+
+.pins-return-inner {
+  display: flex;
+}
+
+.pins-return-label {
+  padding: 8px 12px;
+  background: white;
+  border-right: 2px solid #000;
+  font-size: 16px;
+  font-weight: bold;
+}
+
+.pins-return-input {
+  width: 120px;
+  background: #ffff00;
+  border: none;
+  padding: 8px 12px;
+  font-size: 17px;
+  font-weight: bold;
+}
+
+.pins-return-input:focus {
+  outline: 2px solid #0066cc;
+}
+
+.seal-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  border: 2px solid #000;
+  padding: 8px 12px;
+  font-size: 16px;
+  font-weight: bold;
+}
+
+.seal-input {
+  border: none;
+  border-bottom: 1px solid #000;
+  padding: 2px 5px;
+  font-size: 16px;
+  font-weight: bold;
+  width: 100px;
+  background: transparent;
+}
+
+.seal-input:focus {
+  outline: none;
+  border-bottom: 2px solid #0066cc;
+}
+
+.name-line {
+  font-size: 13px;
+  font-weight: bold;
+  margin: 12px 0 15px 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.name-input {
+  border: none;
+  border-bottom: 1px solid #000;
+  padding: 2px 5px;
+  font-size: 16px;
+  font-weight: bold;
+  width: 300px;
+}
+
+.name-input:focus {
+  outline: none;
+  border-bottom: 2px solid #0066cc;
+}
+
+.signature-area {
+  margin-top: 15px;
+}
+
+.signature-area p {
+  font-size: 12px;
+  margin: 4px 0;
+}
+
+#draggable-signature {
+  position: absolute;
+  display: none;
+  cursor: move;
+  z-index: 10;
+  max-width: 150px;
+  max-height: 60px;
+  border: 2px dashed #0066cc;
+  padding: 2px;
+}
+
+#draggable-signature:hover {
+  border-color: #28a745;
+}
+
+.btn {
+  padding: 12px 35px;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  font-size: 15px;
+  font-weight: bold;
+  cursor: pointer;
+  margin: 0 10px;
+  transition: all 0.3s ease;
+}
+
+.btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+}
+
+.btn:active {
+  transform: translateY(0);
+}
+
+.print-btn {
+  display: block;
+  margin: 40px auto 0;
+  padding: 12px 35px;
+  background: #0066cc;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  font-size: 15px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.print-btn:hover {
+  background: #0052a3;
+}
+
+/* FIXED PRINT MODE */
+@media print {
+  body {
+    padding: 0;
+    margin: 0;
+    background: white;
+  }
+
+  .page {
+    width: 210mm !important;
+    height: 297mm !important;
+    max-height: 297mm !important;
+    margin: 0;
+    padding: 8mm 12mm;
+    box-shadow: none;
+    overflow: hidden;
+  }
+
+  @page {
+    size: A4 portrait;
+    margin: 5mm;
+  }
+
+  .btn,
+  .print-btn {
+    display: none;
+  }
+
+  #draggable-signature {
+    border: none !important;
+  }
+}
+  
+@media (max-width: 768px) {
+  .page {
+    width: 100%;
+    min-height: auto;
+    padding: 5mm;
+  }
+
+  .header {
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+  
+  .logo-left,
+  .logo-right {
+    width: 180px;
+  }
+
+  .logo-left img,
+  .logo-right img {
+    height: 100px;
+  }
+
+  .btn {
+    padding: 10px 20px;
+    margin: 5px;
+    font-size: 14px;
+  }
+}
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <!-- Header with two logos -->
+      <div class="header">
+        <div class="logo-left">
+          <img src="Photo/NBk sub logo.png" alt="NBK Logo Left" onerror="this.style.display='none'" />
+        </div>
+        <div class="logo-right">
+          <img src="Photo/NBK Logo.png" alt="NBK Logo Right" onerror="this.style.display='none'" />
+        </div>
+      </div>
+
+      <!-- Date -->
+      <div class="date-line">
+        <strong>Date :</strong>
+        <input type="text" class="date-input" id="dateInput" />
+      </div>
+
+      <!-- Title -->
+      <div class="title">PIN MAILER UNIT- MAIL CENTRE</div>
+
+      <!-- Quarter -->
+      <div class="quarter-line"><strong>HO Quarter</strong></div>
+
+      <!-- Form line -->
+      <div class="form-line">
+        <span><strong>Form :</strong></span>
+        <span><strong>KPOST</strong></span>
+      </div>
+
+      <!-- Acknowledgment -->
+      <div class="acknowledgment">
+        <strong>I acknowledge receipt of the following Debit /Credit cards Pins</strong>
+      </div>
+
+      <!-- Main Table -->
+      <table>
+        <tbody>
+          <tr>
+            <td><strong>(HPS+Prepaid) pins</strong></td>
+            <td><input type="number" min="0" class="qty-input" data-field="hps" value="0" /></td>
+          </tr>
+          <tr>
+            <td><strong>New Debit pin</strong></td>
+            <td><input type="number" min="0" class="qty-input" data-field="debit" value="120" /></td>
+          </tr>
+          <tr>
+            <td><strong>New Debit Privilege PIN</strong></td>
+            <td><input type="number" min="0" class="qty-input" data-field="privilege" value="7" /></td>
+          </tr>
+          <tr>
+            <td><strong>NEW Private Pin ( credit )</strong></td>
+            <td><input type="number" min="0" class="qty-input" data-field="credit" value="1" /></td>
+          </tr>
+          <tr>
+            <td><strong>NEW Private Pin ( Debit )</strong></td>
+            <td><input type="number" min="0" class="qty-input" data-field="private-debit" value="2" /></td>
+          </tr>
+          <tr>
+            <td><strong>Shabab.New ATM-PIN</strong></td>
+            <td><input type="number" min="0" class="qty-input" data-field="shabab" value="143" /></td>
+          </tr>
+          <tr>
+            <td><strong>Weyay - Debit PIN</strong></td>
+            <td><input type="number" min="0" class="qty-input" data-field="weyay" value="0" /></td>
+          </tr>
+          <tr>
+            <td><strong>ATM New Pin(DSD)</strong></td>
+            <td><input type="number" min="0" class="qty-input" data-field="dsd" value="11" /></td>
+          </tr>
+          <tr>
+            <td><strong>Credit New Pin</strong></td>
+            <td><input type="number" min="0" class="qty-input" data-field="credit-new" value="0" /></td>
+          </tr>
+          <tr class="kpc-row">
+            <td><strong>KPC PIN(Bag)</strong></td>
+            <td><input type="number" min="0" class="qty-input" data-field="kpc" value="0" /></td>
+          </tr>
+          <tr>
+            <td><strong>ATM Bulk pin ( Debit )</strong></td>
+            <td><input type="number" min="0" class="qty-input" data-field="bulk-atm" value="0" /></td>
+          </tr>
+          <tr>
+            <td><strong>Bulk Private pin ( Debit )</strong></td>
+            <td><input type="number" min="0" class="qty-input" data-field="bulk-private" value="0" /></td>
+          </tr>
+          <tr class="total-row">
+            <td><strong>Total received pins</strong></td>
+            <td>
+              <input
+                type="text"
+                class="qty-input total-input"
+                id="totalInput"
+                value="284"
+                readonly />
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- Boxes section -->
+      <div class="boxes-container">
+        <div class="pins-return">
+          <div class="pins-return-inner">
+            <div class="pins-return-label">Pins return next day</div>
+            <input type="number" min="0" class="pins-return-input" id="pinsReturn" value="0" />
+          </div>
+        </div>
+        <br />
+
+        <div class="seal-box">
+          <span>SEAL</span>
+          <input type="text" class="seal-input" id="sealInput" value="335554" />
+        </div>
+      </div>
+
+      <!-- Name -->
+      <div class="name-line">
+        <strong>NAME :</strong>
+        <input type="text" class="name-input" id="nameInput" value="KARAM ABDUL NAYEEM" />
+      </div>
+
+      <!-- Signature area -->
+      <div class="signature-area">
+        <p><strong>MAIL CENTER .</strong></p>
+        <p><strong>SIGNATURE :</strong></p>
+      </div>
+
+      <!-- Draggable signature (hidden initially) -->
+      <img
+        id="draggable-signature"
+        src="Photo/nguy-ecnh-nguyen-van-binh-signature-png-5.png"
+        alt="Signature"
+        onerror="this.style.display='none'" />
+    </div>
+
+    <!-- Buttons -->
+    <div style="text-align: center; margin-top: 20px">
+      <button class="btn" style="background: #0066cc" onclick="window.print()">
+        🖨 Print
+      </button>
+      <button class="btn" style="background: #28a745" onclick="showSignature()">
+        ✍ Add Signature
+      </button>
+      <button class="btn" style="background: #dc3545" onclick="clearForm()">
+        🗑 Clear Form
+      </button>
+      <button class="btn" style="background: #000000" onclick="download()">
+        📥 Download
+      </button>
+    </div>
+
+    <!-- html2canvas for download -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+    <script>
+// Set today's date on load
+function setTodayDate() {
+  const today = new Date();
+  const day = String(today.getDate()).padStart(2, '0');
+  const month = String(today.getMonth() + 1).padStart(2, '0');
+  const year = today.getFullYear();
+  document.getElementById('dateInput').value = `${day}/${month}/${year}`;
+}
+
+// Calculate total pins
+function calculateTotal() {
+  let total = 0;
+  const inputs = document.querySelectorAll('.qty-input:not(.total-input)');
+  
+  inputs.forEach(input => {
+    const value = parseInt(input.value) || 0;
+    total += value;
+  });
+
+  document.getElementById('totalInput').value = total;
+}
+
+// Show signature inside the page
+function showSignature() {
+  const sig = document.getElementById('draggable-signature');
+  const page = document.querySelector('.page');
+
+  if (!page.contains(sig)) {
+    page.appendChild(sig);
+  }
+
+  sig.style.display = 'block';
+  sig.style.left = '50px';
+  sig.style.top = '650px';
+}
+
+// Clear form
+function clearForm() {
+  if (confirm('Are you sure you want to clear all fields?')) {
+    document.querySelectorAll('.qty-input:not(.total-input)').forEach(input => {
+      input.value = '0';
+    });
+    document.getElementById('pinsReturn').value = '0';
+    document.getElementById('sealInput').value = '';
+    document.getElementById('nameInput').value = '';
+    const sig = document.getElementById('draggable-signature');
+    sig.style.display = 'none';
+    calculateTotal();
+  }
+}
+
+// Download as image
+function download() {
+  const sig = document.getElementById('draggable-signature');
+  const originalBorder = sig.style.border;
+  sig.style.border = 'none';
+
+  html2canvas(document.querySelector('.page'), {
+    scale: 2,
+    useCORS: true,
+    logging: false
+  }).then(canvas => {
+    sig.style.border = originalBorder;
+    const link = document.createElement('a');
+    const dateStr = document.getElementById('dateInput').value.replace(/\//g, '-');
+    link.download = `PIN-Form-${dateStr}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  }).catch(err => {
+    sig.style.border = originalBorder;
+    alert('Error generating image. Please try again.');
+    console.error(err);
+  });
+}
+
+// Initialize on page load
+document.addEventListener('DOMContentLoaded', () => {
+  const sig = document.getElementById('draggable-signature');
+  const page = document.querySelector('.page');
+
+  let dragging = false;
+  let offsetX = 0;
+  let offsetY = 0;
+
+  // Set today's date
+  setTodayDate();
+
+  // Mouse drag for signature
+  sig.addEventListener('mousedown', (e) => {
+    dragging = true;
+    const rect = sig.getBoundingClientRect();
+    offsetX = e.clientX - rect.left;
+    offsetY = e.clientY - rect.top;
+    sig.style.cursor = 'grabbing';
+    e.preventDefault();
+  });
+
+  document.addEventListener('mousemove', (e) => {
+    if (!dragging) return;
+
+    const pageRect = page.getBoundingClientRect();
+    let x = e.clientX - pageRect.left - offsetX;
+    let y = e.clientY - pageRect.top - offsetY;
+
+    x = Math.max(0, Math.min(x, page.offsetWidth - sig.offsetWidth));
+    y = Math.max(0, Math.min(y, page.offsetHeight - sig.offsetHeight));
+
+    sig.style.left = x + 'px';
+    sig.style.top = y + 'px';
+  });
+
+  document.addEventListener('mouseup', () => {
+    if (dragging) {
+      dragging = false;
+      sig.style.cursor = 'move';
+    }
+  });
+
+  // Touch events for mobile
+  sig.addEventListener('touchstart', (e) => {
+    dragging = true;
+    const touch = e.touches[0];
+    const rect = sig.getBoundingClientRect();
+    offsetX = touch.clientX - rect.left;
+    offsetY = touch.clientY - rect.top;
+    e.preventDefault();
+  });
+
+  document.addEventListener('touchmove', (e) => {
+    if (!dragging) return;
+
+    const touch = e.touches[0];
+    const pageRect = page.getBoundingClientRect();
+    let x = touch.clientX - pageRect.left - offsetX;
+    let y = touch.clientY - pageRect.top - offsetY;
+
+    x = Math.max(0, Math.min(x, page.offsetWidth - sig.offsetWidth));
+    y = Math.max(0, Math.min(y, page.offsetHeight - sig.offsetHeight));
+
+    sig.style.left = x + 'px';
+    sig.style.top = y + 'px';
+  });
+
+  document.addEventListener('touchend', () => {
+    dragging = false;
+  });
+
+  // Prevent default drag behavior
+  sig.ondragstart = () => false;
+
+  // Auto-update totals on any input change
+  document.querySelectorAll('.qty-input:not(.total-input)').forEach(input => {
+    input.addEventListener('input', calculateTotal);
+    input.addEventListener('change', calculateTotal);
+  });
+
+  // Initial calculation
+  calculateTotal();
+});
+    </script>
+  </body>
+</html>

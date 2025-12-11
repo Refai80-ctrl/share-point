@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Machine Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 40px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 900px;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: white;
+            margin-bottom: 50px;
+            text-align: center;
+        }
+
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 30px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 50px;
+            padding: 50px 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+            transition: all 0.3s ease;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 30px 80px rgba(0, 0, 0, 0.2);
+        }
+
+        .card h2 {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #999;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin-bottom: 20px;
+        }
+
+        .card p {
+            font-size: 4rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 1.8rem;
+                margin-bottom: 30px;
+            }
+
+            .cards-grid {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+
+            .card {
+                padding: 40px 20px;
+            }
+
+            .card p {
+                font-size: 3rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Dashboard</h1>
+
+        <div class="cards-grid">
+            <div class="card">
+                <h2>Assigned</h2>
+                <p id="assignCount">Loading...</p>
+            </div>
+
+            <div class="card">
+                <h2>Connected Devices</h2>
+                <p id="deviceIp">Loading...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // For Purchase
+        fetch("http://192.168.2.9/api/Internal/Machine/GetAssignPC")
+          .then(res => res.json())
+          .then(data => {
+              if (data.data && data.data.length > 0) {
+                  const maxId = Math.max(...data.data.map(item => item.id));
+                  document.getElementById("assignCount").innerText = maxId;
+              } else {
+                  document.getElementById("assignCount").innerText = "0";
+              }
+          })
+          .catch(() => {
+              document.getElementById("assignCount").innerText = "Error";
+          });
+
+        // Fetch Device IP count
+        fetch("http://192.168.2.9/api/Internal/Machine/GetIpAddress")
+          .then(res => res.json())
+          .then(data => {
+              const count = data.data ? data.data.length : 0;
+              document.getElementById("deviceIp").innerText = count;
+          })
+          .catch(() => {
+              document.getElementById("deviceIp").innerText = "Error";
+          });
+    </script>
+</body>
+</html>
